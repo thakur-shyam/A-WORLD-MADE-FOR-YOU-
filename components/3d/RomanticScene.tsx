@@ -355,9 +355,9 @@ function SceneInner({
     // Smooth camera follow that NEVER changes the user's chosen angle/height while exploring!
     if (controlsRef.current) {
       if (celebrating) {
-        // Low majestic romantic angle framing their hug with the rising "I Love U" Moon right behind them!
-        desiredTarget.current.set(0, 4.4, -46);
-        desiredCam.current.set(0, 2.5, -24.5);
+        // Perfectly frames: Shyam & Aachal hugging + Heart Arch ("I Love U Aachal ❤") + Rising Moon above!
+        desiredTarget.current.set(0, 4.3, -34.5);
+        desiredCam.current.set(0, 2.9, -21.2);
         controlsRef.current.target.lerp(desiredTarget.current, delta * 2.2);
         camera.position.lerp(desiredCam.current, delta * 1.8);
       } else if (isRidingWheel) {

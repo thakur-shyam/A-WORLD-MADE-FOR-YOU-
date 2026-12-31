@@ -4,7 +4,48 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 
-function NewYearSkySign() {
+function HeartCenterLoveText() {
+  const texture = useMemo(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1024;
+    canvas.height = 384;
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+      ctx.clearRect(0, 0, 1024, 384);
+
+      ctx.shadowColor = 'rgba(255, 66, 117, 0.95)';
+      ctx.shadowBlur = 32;
+      ctx.fillStyle = '#fff0f6';
+      ctx.font = 'italic 700 108px Georgia, serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('I Love U', 512, 130);
+
+      ctx.shadowColor = 'rgba(255, 200, 110, 0.95)';
+      ctx.shadowBlur = 26;
+      ctx.fillStyle = '#ffd98e';
+      ctx.font = 'italic 700 116px Georgia, serif';
+      ctx.fillText('Aachal ❤', 512, 260);
+    }
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      texture.dispose();
+    };
+  }, [texture]);
+
+  return (
+    <sprite position={[0, 4.35, -3.2]} scale={[6.8, 2.55, 1]}>
+      <spriteMaterial map={texture} transparent depthWrite={false} />
+    </sprite>
+  );
+}
+
+function NewYearSkySign({ visible }: { visible: boolean }) {
   const texture = useMemo(() => {
     const canvas = document.createElement('canvas');
     canvas.width = 1024;
@@ -37,8 +78,9 @@ function NewYearSkySign() {
     };
   }, [texture]);
 
+  if (!visible) return null;
   return (
-    <sprite position={[0, 11.2, -5.5]} scale={[14, 3.3, 1]}>
+    <sprite position={[0, 10.6, -5.5]} scale={[12.5, 2.9, 1]}>
       <spriteMaterial map={texture} transparent depthWrite={false} />
     </sprite>
   );
@@ -140,8 +182,11 @@ export function MoonlightOverlook({ celebrating }: MoonlightOverlookProps) {
         />
       </mesh>
 
-      {/* Glowing 3D Happy New Year 2027 Sky Sign under the Moon */}
-      <NewYearSkySign />
+      {/* Glowing "I Love U Aachal ❤" right inside the center of the Heart Arch! */}
+      <HeartCenterLoveText />
+
+      {/* Glowing 3D Happy New Year 2027 Sky Sign (hidden during hug so Moon "I Love U" shines cleanly) */}
+      <NewYearSkySign visible={!celebrating} />
 
       {/* Cute romantic wooden bench */}
       <group position={[0, 0.3, -1.8]}>
