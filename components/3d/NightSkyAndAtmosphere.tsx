@@ -1,15 +1,94 @@
 'use client';
 
-import { useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Stars } from '@react-three/drei';
 import * as THREE from 'three';
 
-interface NightSkyAndAtmosphereProps {
-  isLowEnd: boolean;
+function MoonLoveDesignSprite({ visible }: { visible: boolean }) {
+  const matRef = useRef<THREE.SpriteMaterial>(null);
+
+  const texture = useMemo(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1024;
+    canvas.height = 1024;
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+      ctx.clearRect(0, 0, 1024, 1024);
+
+      // Soft delicate golden-rose inner ring ornament on the moon face
+      ctx.strokeStyle = 'rgba(255, 196, 130, 0.55)';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.arc(512, 512, 345, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.setLineDash([12, 14]);
+      ctx.strokeStyle = 'rgba(255, 143, 171, 0.55)';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(512, 512, 315, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Tiny sparkling stars around the design
+      const stars = [
+        [285, 365], [740, 365], [310, 680], [715, 680], [512, 235],
+      ];
+      ctx.fillStyle = '#ff6b9d';
+      ctx.font = '44px Georgia, serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      stars.forEach(([sx, sy]) => ctx.fillText('✦', sx, sy));
+
+      // Ornate glowing "I Love U" calligraphy across the full moon
+      ctx.shadowColor = 'rgba(255, 66, 117, 0.85)';
+      ctx.shadowBlur = 26;
+      ctx.fillStyle = '#8b1e48';
+      ctx.font = 'italic 700 132px Georgia, serif';
+      ctx.fillText('I Love U', 512, 485);
+
+      ctx.shadowColor = 'rgba(255, 180, 120, 0.85)';
+      ctx.shadowBlur = 18;
+      ctx.fillStyle = '#ff3d73';
+      ctx.font = '112px Georgia, serif';
+      ctx.fillText('❤', 512, 625);
+
+      ctx.shadowBlur = 10;
+      ctx.fillStyle = '#752042';
+      ctx.font = 'italic 600 44px Georgia, serif';
+      ctx.fillText('Shyam & Aachal • 2027', 512, 725);
+    }
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }, []);
+
+  useEffect(() => {
+    return () => texture.dispose();
+  }, [texture]);
+
+  useFrame((_, rawDelta) => {
+    if (!matRef.current) return;
+    const delta = Math.min(rawDelta, 0.05);
+    const target = visible ? 0.96 : 0;
+    matRef.current.opacity = THREE.MathUtils.lerp(matRef.current.opacity, target, delta * 1.4);
+  });
+
+  return (
+    <sprite position={[0, 0, 11.2]} scale={[19.5, 19.5, 1]}>
+      <spriteMaterial ref={matRef} map={texture} transparent opacity={0} depthWrite={false} />
+    </sprite>
+  );
 }
 
-export function NightSkyAndAtmosphere({ isLowEnd }: NightSkyAndAtmosphereProps) {
+interface NightSkyAndAtmosphereProps {
+  isLowEnd: boolean;
+  celebrating?: boolean;
+}
+
+export function NightSkyAndAtmosphere({ isLowEnd, celebrating = false }: NightSkyAndAtmosphereProps) {
+  const moonGroupRef = useRef<THREE.Group>(null);
   const moonHaloRef = useRef<THREE.Mesh>(null);
   const particlesRef = useRef<THREE.Points>(null);
 
@@ -72,8 +151,21 @@ export function NightSkyAndAtmosphere({ isLowEnd }: NightSkyAndAtmosphereProps) 
     return { positions: pos, colors: col, speeds: spd };
   }, [particleCount]);
 
-  useFrame(({ clock }) => {
+  useFrame(({ clock }, rawDelta) => {
     const t = clock.getElapsedTime();
+    const delta = Math.min(rawDelta, 0.05);
+    if (moonGroupRef.current) {
+      // Smoothly rise the giant Moon dramatically from behind the horizon during the romantic hug!
+      const targetY = celebrating ? 22.5 : 15.5;
+      moonGroupRef.current.position.y = THREE.MathUtils.lerp(
+        moonGroupRef.current.position.y,
+        targetY,
+        delta * 0.9
+      );
+      const targetScale = celebrating ? 1.24 : 1.0;
+      const curScale = THREE.MathUtils.lerp(moonGroupRef.current.scale.x, targetScale, delta * 0.9);
+      moonGroupRef.current.scale.set(curScale, curScale, curScale);
+    }
     if (moonHaloRef.current) {
       const s = 1 + Math.sin(t * 0.6) * 0.045;
       moonHaloRef.current.scale.set(s, s, 1);
@@ -112,17 +204,19 @@ export function NightSkyAndAtmosphere({ isLowEnd }: NightSkyAndAtmosphereProps) 
         speed={0.5}
       />
 
-      {/* Giant Romantic Full Moon behind the northern overlook */}
-      <group position={[0, 26, -78]}>
+      {/* Giant Romantic Full Moon behind the northern overlook (rises with "I Love U" on hug!) */}
+      <group ref={moonGroupRef} position={[0, 15.5, -78]}>
         <mesh>
           <sphereGeometry args={[10.5, 36, 36]} />
           <meshStandardMaterial
             color="#fff7e6"
             emissive="#ffe2b0"
-            emissiveIntensity={1.35}
+            emissiveIntensity={celebrating ? 1.65 : 1.35}
             roughness={0.85}
           />
         </mesh>
+        {/* Ornate "I Love U" design revealed across the rising Moon! */}
+        <MoonLoveDesignSprite visible={celebrating} />
         {/* Outer soft moon glow halo */}
         <mesh ref={moonHaloRef}>
           <circleGeometry args={[18, 48]} />

@@ -1,12 +1,76 @@
 'use client';
 
-import { useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 
-export function AmusementPark({ wheelAngleRef }: { wheelAngleRef: React.MutableRefObject<number> }) {
+function FerrisNewYearBanner({ visible }: { visible: boolean }) {
+  const matRef = useRef<THREE.SpriteMaterial>(null);
+
+  const texture = useMemo(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1024;
+    canvas.height = 240;
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+      ctx.clearRect(0, 0, 1024, 240);
+      ctx.shadowColor = 'rgba(255, 200, 90, 0.95)';
+      ctx.shadowBlur = 32;
+      ctx.font = '700 84px Georgia, serif';
+      ctx.fillStyle = '#fff0b8';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('✨ Happy New Year 2027 ✨', 512, 92);
+
+      ctx.shadowColor = 'rgba(255, 93, 143, 0.9)';
+      ctx.shadowBlur = 20;
+      ctx.font = 'italic 44px Georgia, serif';
+      ctx.fillStyle = '#ffd1e1';
+      ctx.fillText('Here’s to us, Aachal ❤', 512, 174);
+    }
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }, []);
+
+  useEffect(() => {
+    return () => texture.dispose();
+  }, [texture]);
+
+  useFrame((_, rawDelta) => {
+    if (!matRef.current) return;
+    const target = visible ? 1 : 0;
+    matRef.current.opacity = THREE.MathUtils.lerp(matRef.current.opacity, target, Math.min(rawDelta, 0.05) * 2.2);
+  });
+
+  return (
+    <sprite position={[2.2, 18.2, -10.5]} scale={[16, 3.8, 1]}>
+      <spriteMaterial ref={matRef} map={texture} transparent opacity={0} depthWrite={false} />
+    </sprite>
+  );
+}
+
+export function AmusementPark({
+  wheelAngleRef,
+  isRidingWheel = false,
+}: {
+  wheelAngleRef: React.MutableRefObject<number>;
+  isRidingWheel?: boolean;
+}) {
   const wheelRef = useRef<THREE.Group>(null);
   const carouselRef = useRef<THREE.Group>(null);
+  const fireworksRef = useRef<THREE.Group>(null);
+
+  const wheelBursts = useMemo(
+    () => [
+      { pos: new THREE.Vector3(-8, 16, -9), color: '#ffd384', phase: 0, speed: 0.78 },
+      { pos: new THREE.Vector3(10, 17.5, -11), color: '#ff6b9d', phase: 1.3, speed: 0.7 },
+      { pos: new THREE.Vector3(2, 20, -13), color: '#e0aaff', phase: 2.5, speed: 0.85 },
+      { pos: new THREE.Vector3(-4, 14, -12), color: '#72efdd', phase: 3.7, speed: 0.74 },
+      { pos: new THREE.Vector3(12, 14.5, -8), color: '#ff8fab', phase: 4.8, speed: 0.8 },
+    ],
+    []
+  );
 
   const gondolaCount = 12;
   const wheelRadius = 6.2;
@@ -28,6 +92,16 @@ export function AmusementPark({ wheelAngleRef }: { wheelAngleRef: React.MutableR
     if (carouselRef.current) {
       carouselRef.current.rotation.y = t * 0.55;
     }
+    if (fireworksRef.current) {
+      fireworksRef.current.children.forEach((child, idx) => {
+        const b = wheelBursts[idx];
+        const cycle = ((t * b.speed + b.phase) % 2.1) / 2.1;
+        const scale = isRidingWheel ? 0.5 + cycle * 4.5 : 0.2;
+        child.scale.set(scale, scale, scale);
+        const mat = (child as THREE.Mesh).material as THREE.MeshBasicMaterial;
+        mat.opacity = isRidingWheel ? Math.max(0, 1 - cycle) * 0.95 : 0;
+      });
+    }
   });
 
   return (
@@ -37,6 +111,24 @@ export function AmusementPark({ wheelAngleRef }: { wheelAngleRef: React.MutableR
         <cylinderGeometry args={[9.2, 9.5, 0.1, 40]} />
         <meshStandardMaterial color="#302849" roughness={0.8} />
       </mesh>
+
+      {/* Glowing sky fireworks & Happy New Year 2027 banner while riding the Ferris Wheel! */}
+      <FerrisNewYearBanner visible={isRidingWheel} />
+      <group ref={fireworksRef}>
+        {wheelBursts.map((b, idx) => (
+          <mesh key={idx} position={b.pos}>
+            <icosahedronGeometry args={[1, 1]} />
+            <meshBasicMaterial
+              color={b.color}
+              wireframe
+              transparent
+              opacity={0}
+              blending={THREE.AdditiveBlending}
+              depthWrite={false}
+            />
+          </mesh>
+        ))}
+      </group>
 
       {/* Iconic Romantic Ferris Wheel */}
       <group position={[2.2, 0, -2.5]}>

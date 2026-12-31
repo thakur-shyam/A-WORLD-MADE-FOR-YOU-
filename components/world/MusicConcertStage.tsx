@@ -23,11 +23,11 @@ export function MusicConcertStage({ isDancing, isMusicPlaying }: MusicConcertSta
   );
 
   const notePositions = useMemo(() => {
-    const arr = new Float32Array(42 * 3);
-    for (let i = 0; i < 42; i++) {
-      arr[i * 3] = (Math.random() - 0.5) * 9;
-      arr[i * 3 + 1] = 1 + Math.random() * 5.5;
-      arr[i * 3 + 2] = (Math.random() - 0.5) * 6;
+    const arr = new Float32Array(56 * 3);
+    for (let i = 0; i < 56; i++) {
+      arr[i * 3] = (Math.random() - 0.5) * 11;
+      arr[i * 3 + 1] = 1 + Math.random() * 6.5;
+      arr[i * 3 + 2] = (Math.random() - 0.5) * 7.5;
     }
     return arr;
   }, []);
@@ -50,9 +50,12 @@ export function MusicConcertStage({ isDancing, isMusicPlaying }: MusicConcertSta
     }
     if (notesRef.current) {
       const arr = notesRef.current.geometry.attributes.position.array as Float32Array;
-      for (let i = 0; i < 42; i++) {
-        arr[i * 3 + 1] += active ? 0.024 : 0.008;
-        if (arr[i * 3 + 1] > 7.2) arr[i * 3 + 1] = 1.0;
+      for (let i = 0; i < 56; i++) {
+        // Gentle falling Snowman snow-sparkles when dancing!
+        arr[i * 3 + 1] += isDancing ? -0.022 : active ? 0.018 : 0.008;
+        arr[i * 3] += Math.sin(t + i) * 0.004;
+        if (arr[i * 3 + 1] < 0.8) arr[i * 3 + 1] = 7.4;
+        if (arr[i * 3 + 1] > 7.5) arr[i * 3 + 1] = 1.0;
       }
       notesRef.current.geometry.attributes.position.needsUpdate = true;
     }
@@ -157,16 +160,16 @@ export function MusicConcertStage({ isDancing, isMusicPlaying }: MusicConcertSta
         />
       </mesh>
 
-      {/* Floating sparkling music particles */}
+      {/* Floating sparkling music / Snowman snowfall particles */}
       <points ref={notesRef}>
         <bufferGeometry>
           <bufferAttribute attach="attributes-position" args={[notePositions, 3]} />
         </bufferGeometry>
         <pointsMaterial
-          color="#ffd384"
-          size={0.22}
+          color={isDancing ? '#f0f7ff' : '#ffd384'}
+          size={isDancing ? 0.24 : 0.22}
           transparent
-          opacity={active ? 0.9 : 0.45}
+          opacity={active ? 0.92 : 0.45}
           depthWrite={false}
           blending={THREE.AdditiveBlending}
         />

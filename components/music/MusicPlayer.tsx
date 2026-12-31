@@ -9,7 +9,7 @@ interface MusicPlayerProps {
   onPlayingChange?: (playing: boolean) => void;
 }
 
-const MAIN_SONG_MAX_SECONDS = 145; // 2:25 loop end for "Jo Tum Mere Ho"
+const MAIN_SONG_START_SECONDS = 8; // Skip starting 8 seconds of Banjaree
 const FADE_DURATION_MS = 850;
 
 export function MusicPlayer({
@@ -19,7 +19,7 @@ export function MusicPlayer({
 }: MusicPlayerProps) {
   const mainAudioRef = useRef<HTMLAudioElement | null>(null);
   const danceAudioRef = useRef<HTMLAudioElement | null>(null);
-  const savedMainTimeRef = useRef<number>(0);
+  const savedMainTimeRef = useRef<number>(MAIN_SONG_START_SECONDS);
   const fadeRafRef = useRef<number | null>(null);
   const userEnabledRef = useRef<boolean>(false);
 
@@ -96,17 +96,15 @@ export function MusicPlayer({
     onPlayingChange?.(isPlaying);
   }, [isPlaying, onPlayingChange]);
 
-  // Keep main song strictly within 0:00 -> 2:25 (145s) and loop smoothly
+  // Keep main song (Banjaree) starting cleanly at 0:08 (skipping the first 8 seconds)
   const handleMainTimeUpdate = () => {
     const main = mainAudioRef.current;
     if (!main) return;
-    if (main.currentTime >= MAIN_SONG_MAX_SECONDS) {
-      main.currentTime = 0;
-      if (!main.paused) void main.play().catch(() => {});
+    if (main.currentTime < MAIN_SONG_START_SECONDS - 0.25) {
+      main.currentTime = MAIN_SONG_START_SECONDS;
     }
-    // Always remember latest position while playing main scene
     if (!isDancing) {
-      savedMainTimeRef.current = main.currentTime;
+      savedMainTimeRef.current = Math.max(MAIN_SONG_START_SECONDS, main.currentTime);
     }
   };
 
@@ -121,8 +119,7 @@ export function MusicPlayer({
       if (!userEnabledRef.current || !isPlaying) return;
 
       // Save main song playback position before pausing!
-      savedMainTimeRef.current =
-        main.currentTime < MAIN_SONG_MAX_SECONDS ? main.currentTime : 0;
+      savedMainTimeRef.current = Math.max(MAIN_SONG_START_SECONDS, main.currentTime);
 
       if (!missingDance) {
         dance.currentTime = 0;
@@ -133,7 +130,6 @@ export function MusicPlayer({
             runCrossfade(main, dance, danceVolumeRef.current);
           })
           .catch(() => {
-            // If dance-song.mp3 isn't present yet, gently keep main song playing
             setActiveScene('main');
           });
       }
@@ -142,10 +138,7 @@ export function MusicPlayer({
       if (!userEnabledRef.current || !isPlaying) return;
 
       if (!missingMain) {
-        const resumeAt = Math.min(
-          Math.max(0, savedMainTimeRef.current),
-          MAIN_SONG_MAX_SECONDS - 0.5
-        );
+        const resumeAt = Math.max(MAIN_SONG_START_SECONDS, savedMainTimeRef.current);
         if (Math.abs(main.currentTime - resumeAt) > 0.25) {
           main.currentTime = resumeAt;
         }
@@ -170,8 +163,8 @@ export function MusicPlayer({
 
     try {
       other?.pause();
-      if (!isDancing && savedMainTimeRef.current > 0 && target.currentTime < 0.1) {
-        target.currentTime = Math.min(savedMainTimeRef.current, MAIN_SONG_MAX_SECONDS - 0.5);
+      if (!isDancing && target.currentTime < MAIN_SONG_START_SECONDS) {
+        target.currentTime = Math.max(MAIN_SONG_START_SECONDS, savedMainTimeRef.current);
       }
       target.volume = mutedRef.current
         ? 0
@@ -212,24 +205,29 @@ export function MusicPlayer({
   const trackLabel =
     activeScene === 'dance'
       ? missingDance
-        ? 'Add dance-song.mp3'
-        : 'Heeriye • Dance'
+        ? 'Add dance-song.mp4'
+        : 'Snowman • Dance'
       : missingMain
       ? 'Add main-song.mp3'
-      : 'Jo Tum Mere Ho';
+      : 'Banjaree';
 
   return (
     <div className="relative">
-      {/* Main Romantic Song: Jo Tum Mere Ho — Anuv Jain (0:00 to 2:25) */}
+      {/* Main Romantic Song: Banjaree (starts from 0:08, skipping first 8 seconds) */}
       <audio
         ref={mainAudioRef}
-        src="/music/main-song.mp4"
+        src="/music/main-song.mp3"
         preload="metadata"
+        onLoadedMetadata={() => {
+          if (mainAudioRef.current && mainAudioRef.current.currentTime < MAIN_SONG_START_SECONDS) {
+            mainAudioRef.current.currentTime = MAIN_SONG_START_SECONDS;
+          }
+        }}
         onTimeUpdate={handleMainTimeUpdate}
         onError={() => setMissingMain(true)}
         onEnded={() => {
           if (mainAudioRef.current) {
-            mainAudioRef.current.currentTime = 0;
+            mainAudioRef.current.currentTime = MAIN_SONG_START_SECONDS;
             if (isPlaying && !isDancing) void mainAudioRef.current.play().catch(() => {});
           }
         }}
@@ -311,7 +309,7 @@ export function MusicPlayer({
           <div className="space-y-1.5">
             <div className="flex items-center justify-between text-[11px]">
               <span className={`font-medium ${activeScene === 'main' ? 'text-white' : 'text-rose-100/65'}`}>
-                1. Jo Tum Mere Ho (0:00–2:25)
+                1. Banjaree (from 0:08)
               </span>
               <span className="text-rose-100/60">{Math.round(mainVolume * 100)}%</span>
             </div>
@@ -338,7 +336,7 @@ export function MusicPlayer({
           <div className="space-y-1.5 pt-2 border-t border-white/10">
             <div className="flex items-center justify-between text-[11px]">
               <span className={`font-medium ${activeScene === 'dance' ? 'text-warmGold' : 'text-rose-100/65'}`}>
-                2. Heeriye (Dance Stage)
+                2. Snowman – Sia (Dance Stage)
               </span>
               <span className="text-rose-100/60">{Math.round(danceVolume * 100)}%</span>
             </div>

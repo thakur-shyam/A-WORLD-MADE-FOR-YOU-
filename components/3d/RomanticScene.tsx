@@ -117,15 +117,15 @@ function SceneInner({
     );
   }, [targetLocation]);
 
-  // Move couple face-to-face right beneath the Moon for the romantic kiss!
+  // Move couple face-to-face right beneath the rising "I Love U" Moon for the warm hug!
   useEffect(() => {
     if (celebrating) {
-      shyamPosRef.current.set(-0.34, 0.28, -34.2);
-      aachalPosRef.current.set(0.34, 0.28, -34.2);
-      shyamYawRef.current = Math.PI / 2; // Facing right (+X) toward Aachal
-      aachalYawRef.current = -Math.PI / 2; // Facing left (-X) toward Shyam
+      shyamPosRef.current.set(-0.28, 0.28, -34.2);
+      aachalPosRef.current.set(0.28, 0.28, -34.2);
+      shyamYawRef.current = Math.PI / 2;
+      aachalYawRef.current = -Math.PI / 2;
       walkTargetRef.current = null;
-      commitAnim('kiss');
+      commitAnim('hug');
     }
   }, [celebrating]);
 
@@ -161,12 +161,12 @@ function SceneInner({
     let moving = false;
 
     if (celebrating) {
-      // Romantic kiss under the Moon & glowing heart arch!
-      shyamPosRef.current.set(-0.34, 0.28, -34.2);
-      aachalPosRef.current.set(0.34, 0.28, -34.2);
+      // Warm romantic hug under the rising "I Love U" Moon & glowing heart arch!
+      shyamPosRef.current.set(-0.28, 0.28, -34.2);
+      aachalPosRef.current.set(0.28, 0.28, -34.2);
       shyamYawRef.current = Math.PI / 2;
       aachalYawRef.current = -Math.PI / 2;
-      commitAnim('kiss');
+      commitAnim('hug');
       wasRidingRef.current = false;
     } else if (isRidingWheel) {
       // Place Shyam & Aachal inside Gondola 0 of the rotating Ferris Wheel!
@@ -355,19 +355,20 @@ function SceneInner({
     // Smooth camera follow that NEVER changes the user's chosen angle/height while exploring!
     if (controlsRef.current) {
       if (celebrating) {
-        // Close romantic side-front angle framing the kiss under the glowing heart & Moon!
-        desiredTarget.current.set(0, 1.75, -34.2);
-        desiredCam.current.set(0, 3.0, -27.2);
-        controlsRef.current.target.lerp(desiredTarget.current, delta * 2.5);
-        camera.position.lerp(desiredCam.current, delta * 2.0);
+        // Low majestic romantic angle framing their hug with the rising "I Love U" Moon right behind them!
+        desiredTarget.current.set(0, 4.4, -46);
+        desiredCam.current.set(0, 2.5, -24.5);
+        controlsRef.current.target.lerp(desiredTarget.current, delta * 2.2);
+        camera.position.lerp(desiredCam.current, delta * 1.8);
       } else if (isRidingWheel) {
         const midX = (shyamPosRef.current.x + aachalPosRef.current.x) * 0.5;
         const midY = shyamPosRef.current.y + 1.1;
         const midZ = (shyamPosRef.current.z + aachalPosRef.current.z) * 0.5;
-        desiredTarget.current.set(midX, midY, midZ);
-        desiredCam.current.set(midX - 5.5, midY + 1.8, midZ + 8.5);
-        controlsRef.current.target.lerp(desiredTarget.current, delta * 4.5);
-        camera.position.lerp(desiredCam.current, delta * 2.4);
+        // Frame the couple inside the gondola looking out toward the fireworks & Happy New Year sky banner!
+        desiredTarget.current.set(midX, midY + 1.5, midZ - 6);
+        desiredCam.current.set(midX - 5.2, midY + 0.8, midZ + 9.2);
+        controlsRef.current.target.lerp(desiredTarget.current, delta * 3.8);
+        camera.position.lerp(desiredCam.current, delta * 2.2);
       } else if (isDancing) {
         desiredTarget.current.set(STAGE_CENTER.x, 1.9, STAGE_CENTER.z);
         desiredCam.current.set(STAGE_CENTER.x + 5.8, 4.4, STAGE_CENTER.z + 7.2);
@@ -394,7 +395,7 @@ function SceneInner({
 
   return (
     <>
-      <NightSkyAndAtmosphere isLowEnd={isLowEnd} />
+      <NightSkyAndAtmosphere isLowEnd={isLowEnd} celebrating={celebrating} />
       <RomanticIsland />
       <EntranceArch />
       <LoveHouse onInteract={onOpenLetter} isNear={nearLocationId === 'love-house'} />
@@ -403,7 +404,7 @@ function SceneInner({
         onSelectPhoto={(idx) => onOpenGallery(idx)}
       />
       <MusicConcertStage isDancing={isDancing} isMusicPlaying={isMusicPlaying} />
-      <AmusementPark wheelAngleRef={wheelAngleRef} />
+      <AmusementPark wheelAngleRef={wheelAngleRef} isRidingWheel={isRidingWheel} />
       <MoonlightOverlook celebrating={celebrating} />
       <CoupleCharacters
         shyamRef={shyamRef}

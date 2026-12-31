@@ -86,7 +86,7 @@ function KissHeartBurst({ visible }: { visible: boolean }) {
   );
 }
 
-export type CharacterAnimState = 'idle' | 'walk' | 'dance' | 'together' | 'kiss';
+export type CharacterAnimState = 'idle' | 'walk' | 'dance' | 'together' | 'kiss' | 'hug';
 
 interface AvatarProps {
   name: 'Shyam' | 'Aachal';
@@ -169,6 +169,27 @@ function AvatarRig({ name, variant, animState, phaseOffset = 0 }: AvatarProps) {
       headRef.current.rotation.z = isFemale ? -0.1 + sway * 0.06 : 0.08 - sway * 0.06;
       headRef.current.rotation.x = 0.06;
       if (skirtRef.current) skirtRef.current.rotation.z = sway * 0.16;
+    } else if (animState === 'hug') {
+      // Warm romantic embrace/hug under the rising "I Love U" Moon!
+      const breath = Math.sin(t * 1.9);
+      bodyRef.current.position.y = breath * 0.02;
+      bodyRef.current.rotation.x = 0.2; // Lean warmly into each other's embrace
+      bodyRef.current.rotation.y = 0;
+      bodyRef.current.rotation.z = isFemale ? -0.06 + breath * 0.02 : 0.06 - breath * 0.02;
+
+      // Arms wrapped gently around partner's shoulders/waist
+      leftArmRef.current.rotation.x = -1.25;
+      leftArmRef.current.rotation.z = -0.32;
+      rightArmRef.current.rotation.x = -1.25;
+      rightArmRef.current.rotation.z = 0.32;
+
+      leftLegRef.current.rotation.x = 0;
+      rightLegRef.current.rotation.x = 0;
+
+      // Resting heads affectionately close together
+      headRef.current.rotation.x = 0.08;
+      headRef.current.rotation.z = isFemale ? -0.24 : 0.2;
+      if (skirtRef.current) skirtRef.current.rotation.z = breath * 0.03;
     } else if (animState === 'kiss') {
       // Sweet leaning-in romantic kiss pose under the Moon!
       const breath = Math.sin(t * 2.0);
@@ -328,8 +349,8 @@ function AvatarRig({ name, variant, animState, phaseOffset = 0 }: AvatarProps) {
             <meshStandardMaterial color={skinColor} roughness={0.5} />
           </mesh>
 
-          {/* Eyes (closed sweetly when kissing!) */}
-          {animState === 'kiss' ? (
+          {/* Eyes (closed sweetly when kissing or hugging!) */}
+          {animState === 'kiss' || animState === 'hug' ? (
             <>
               <mesh position={[-0.1, 0.02, 0.265]} rotation={[0, 0, Math.PI]}>
                 <torusGeometry args={[0.036, 0.008, 6, 10, Math.PI]} />
@@ -361,14 +382,14 @@ function AvatarRig({ name, variant, animState, phaseOffset = 0 }: AvatarProps) {
             </>
           )}
 
-          {/* Rosier blush cheeks when kissing! */}
+          {/* Rosier blush cheeks when kissing or hugging! */}
           <mesh position={[-0.16, -0.04, 0.23]}>
             <sphereGeometry args={[0.048, 8, 8]} />
-            <meshBasicMaterial color="#ff5d8f" transparent opacity={animState === 'kiss' ? 0.68 : 0.42} />
+            <meshBasicMaterial color="#ff5d8f" transparent opacity={animState === 'kiss' || animState === 'hug' ? 0.68 : 0.42} />
           </mesh>
           <mesh position={[0.16, -0.04, 0.23]}>
             <sphereGeometry args={[0.048, 8, 8]} />
-            <meshBasicMaterial color="#ff5d8f" transparent opacity={animState === 'kiss' ? 0.68 : 0.42} />
+            <meshBasicMaterial color="#ff5d8f" transparent opacity={animState === 'kiss' || animState === 'hug' ? 0.68 : 0.42} />
           </mesh>
 
           {/* Gentle smile */}
@@ -425,8 +446,8 @@ export function CoupleCharacters({ shyamRef, aachalRef, animState }: CoupleChara
       <group ref={aachalRef} position={[0.65, 0, 31]}>
         <AvatarRig name="Aachal" variant="female" animState={animState} phaseOffset={0.45} />
       </group>
-      {/* Glowing floating heart above them when kissing under the moon */}
-      {animState === 'kiss' && (
+      {/* Glowing floating heart above them when hugging/kissing under the moon */}
+      {(animState === 'kiss' || animState === 'hug') && (
         <group position={[0, 0.28, -34.2]}>
           <KissHeartBurst visible />
         </group>
